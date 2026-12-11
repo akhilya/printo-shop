@@ -270,6 +270,7 @@ async function createOzonOrderForMedusaOrderInner(
       }
       const pointMatch = await matchOzonDeliveryApiPointWithDiagnostics({
         config: deliveryConfig,
+        pointId,
         address: String(
           metadata.ozon_point_address || address.address_1 || ""
         ),

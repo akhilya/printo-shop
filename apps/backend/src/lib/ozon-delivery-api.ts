@@ -71,6 +71,7 @@ export type OzonDeliveryApiPointMatchDiagnostics = {
     | "no_points_for_method"
     | "no_points_within_250m"
     | "ambiguous_or_location_mismatch"
+    | "matched_by_point_id"
     | "matched_by_location_text"
     | "matched_by_coordinates"
   shipment_method_id: number
@@ -92,6 +93,7 @@ export type OzonDeliveryApiPointMatchDiagnostics = {
 
 export type OzonDeliveryApiPointMatchInput = {
   config: OzonDeliveryApiConfig
+  pointId?: string
   address?: string
   lat?: number
   lon?: number
@@ -766,6 +768,52 @@ export async function matchOzonDeliveryApiPointWithDiagnostics(
           ? "invalid_coordinates"
           : "missing_coordinates"
       ),
+    }
+  }
+
+  const selectedId = positiveInt(input.pointId)
+  if (selectedId) {
+    let selected: OzonDeliveryApiPoint | null = null
+    try {
+      selected = await getOzonDeliveryApiPoint(input.config, String(selectedId))
+    } catch (error) {
+      const requestStatus = (
+        error as { ozonDeliveryApiDiagnostics?: { http_status?: number } }
+      )?.ozonDeliveryApiDiagnostics?.http_status
+      if (
+        !(error instanceof MedusaError &&
+          error.type === MedusaError.Types.INVALID_DATA) &&
+        requestStatus !== 404
+      ) {
+        throw error
+      }
+    }
+    if (selected) {
+      const distance = pointDistanceMeters({ lat, lon }, selected)
+      const selectedAddress = normalizePointAddress(selected.address)
+      const sameAddress =
+        address.length >= 12 &&
+        selectedAddress.length >= 12 &&
+        (selectedAddress === address ||
+          selectedAddress.includes(address) ||
+          address.includes(selectedAddress))
+      if (distance <= 12 || (distance <= 250 && sameAddress)) {
+        return {
+          point: selected,
+          diagnostics: {
+            ...emptyDiagnostics("matched_by_point_id"),
+            delivery_api_point_count: 1,
+            nearby_point_count: 1,
+            location_text_match_count: sameAddress ? 1 : 0,
+            nearest_points: [{
+              delivery_point_id: selected.id,
+              distance_m: Math.round(distance),
+              within_250m: true,
+              location_text_matches: sameAddress,
+            }],
+          },
+        }
+      }
     }
   }
 

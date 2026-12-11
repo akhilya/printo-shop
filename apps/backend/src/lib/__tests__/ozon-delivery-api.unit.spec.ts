@@ -368,6 +368,73 @@ describe("Ozon Delivery API requests", () => {
     ).resolves.toBeNull()
   })
 
+  it("finds the selected point by ID even when the paged list omits it", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: "delivery-token", expires_in: 3600 })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          delivery_points: [
+            {
+              delivery_point_id: 1278994,
+              name: "Пункт Ozon",
+              full_address: "Россия, Москва, Дегунинская улица, 13 строение 3",
+              coordinates: { latitude: 55.865382, longitude: 37.535609 },
+              is_active: true,
+            },
+          ],
+        })
+      )
+    global.fetch = fetchMock as typeof fetch
+
+    const match = await matchOzonDeliveryApiPointWithDiagnostics({
+      config,
+      pointId: "1278994",
+      address: "Москва, Дегунинская улица, 13 строение 3",
+      lat: 55.865382,
+      lon: 37.535609,
+    })
+    expect(match.point?.id).toBe("1278994")
+    expect(match.diagnostics.match_status).toBe("matched_by_point_id")
+    expect(
+      fetchMock.mock.calls.map(([url]) => new URL(String(url)).pathname)
+    ).toEqual(["/oauth/token", "/v1/delivery-point/info"])
+  })
+
+  it("does not use a nearby point with a different address", async () => {
+    const otherPoint = {
+      delivery_point_id: 388483,
+      full_address: "Россия, Москва, Дегунинская улица, 10 строение 2",
+      coordinates: { latitude: 55.865711, longitude: 37.536686 },
+      is_active: true,
+    }
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ access_token: "delivery-token", expires_in: 3600 })
+      )
+      .mockResolvedValueOnce(jsonResponse({ delivery_points: [otherPoint] }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          delivery_points: [{ delivery_point_id: 388483, shipment_method_ids: [42] }],
+          next_cursor: "",
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ delivery_points: [otherPoint] })) as typeof fetch
+
+    const match = await matchOzonDeliveryApiPointWithDiagnostics({
+      config,
+      pointId: "1278994",
+      address: "Россия, Москва, Дегунинская улица, 13 строение 3",
+      lat: 55.865382,
+      lon: 37.535609,
+    })
+    expect(match.point).toBeNull()
+    expect(match.diagnostics.match_status).toBe("ambiguous_or_location_mismatch")
+  })
+
   it("requests delivery-point details in batches of at most 100 ids", async () => {
     const firstPageIds = Array.from({ length: 100 }, (_, index) => 10_000 + index)
     const secondPageIds = [20_000]

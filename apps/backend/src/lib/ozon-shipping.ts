@@ -106,6 +106,7 @@ export async function applyOzonShippingToCart(
     try {
       deliveryPoint = await matchOzonDeliveryApiPoint({
         config: deliveryConfig,
+        pointId: input.pointId,
         address: input.pointAddress || String(cartMetadata.ozon_point_address || ""),
         lat: input.lat ?? Number(cartMetadata.ozon_point_lat),
         lon: input.lon ?? Number(cartMetadata.ozon_point_lon),
