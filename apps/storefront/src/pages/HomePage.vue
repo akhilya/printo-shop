@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue"
 import { bindPageBusy } from "../lib/page-busy.js"
 import { useRoute, useRouter } from "vue-router"
 import GroupCard from "../components/GroupCard.vue"
+import LoadError from "../components/LoadError.vue"
 import ProductCell from "../components/ProductCell.vue"
 import LinkArrow from "../components/LinkArrow.vue"
 import LuckyBanner from "../components/LuckyBanner.vue"
@@ -14,6 +15,7 @@ import {
   listShopGroups,
   storeHeaders,
 } from "../lib/sdk.js"
+import { fetchWithTimeout } from "../lib/shop-fetch.js"
 
 const route = useRoute()
 const router = useRouter()
@@ -30,9 +32,11 @@ function bannerBySlot(slot) {
 }
 
 async function loadBanners() {
-  const res = await fetch(`${BACKEND_URL}/store/banners`, {
-    headers: storeHeaders(),
-  })
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/store/banners`,
+    { headers: storeHeaders() },
+    20000
+  )
   if (!res.ok) return []
   const data = await res.json()
   return data.banners || []
@@ -54,8 +58,7 @@ function redirectLegacyCatalog() {
   return false
 }
 
-onMounted(async () => {
-  if (redirectLegacyCatalog()) return
+async function loadHome() {
   loading.value = true
   error.value = ""
   const groupsTask = listShopGroups()
@@ -72,6 +75,8 @@ onMounted(async () => {
     })
     .catch(() => {
       products.value = []
+      luckySeeds.value = []
+      throw new Error("home catalog")
     })
   const bannersTask = loadBanners()
     .then((rows) => {
@@ -86,12 +91,21 @@ onMounted(async () => {
     bannersTask,
   ])
   loading.value = false
+  if (productsResult.status === "rejected") {
+    error.value = "Не удалось загрузить каталог."
+    return
+  }
   if (
     groupsResult.status === "rejected" &&
-    productsResult.status === "rejected"
+    !products.value.length
   ) {
     error.value = "Не удалось загрузить каталог."
   }
+}
+
+onMounted(async () => {
+  if (redirectLegacyCatalog()) return
+  await loadHome()
 })
 </script>
 
@@ -103,7 +117,11 @@ onMounted(async () => {
         v-if="bannerBySlot('home_hero')"
         :banner="bannerBySlot('home_hero')"
       />
-      <p v-if="error" class="err">{{ error }}</p>
+      <LoadError
+        v-if="error"
+        :message="error"
+        @retry="loadHome"
+      />
       <section v-if="groups.length" class="home-block">
         <div class="section-head">
           <h2 class="section-title">Коллекции</h2>
@@ -141,7 +159,7 @@ onMounted(async () => {
         v-if="bannerBySlot('home_order')"
         :banner="bannerBySlot('home_order')"
       />
-      <p v-if="!groups.length && !products.length" class="empty">
+      <p v-if="!error && !groups.length && !products.length" class="empty">
         Товаров нет
       </p>
     </template>

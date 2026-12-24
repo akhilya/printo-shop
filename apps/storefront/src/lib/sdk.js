@@ -1,4 +1,5 @@
 import Medusa from "@medusajs/js-sdk"
+import { fetchWithRetry, fetchWithTimeout } from "./shop-fetch.js"
 export { shopError } from "./shop-error.js"
 
 export const BACKEND_URL =
@@ -16,6 +17,10 @@ export let sdk = new Medusa({
 
 export function storeHeaders() {
   return { "x-publishable-api-key": publishableKey }
+}
+
+export function hasShopConfig() {
+  return Boolean(publishableKey)
 }
 
 function applyShopConfig(data) {
@@ -37,31 +42,41 @@ function readCachedConfig() {
   }
 }
 
+function saveShopConfig(data) {
+  try {
+    localStorage.setItem(
+      CONFIG_KEY,
+      JSON.stringify({
+        publishable_key: data.publishable_key,
+        region_id: data.region_id || "",
+      })
+    )
+  } catch {
+    // Private mode can block storage; the in-memory key is enough for this visit.
+  }
+}
+
+async function fetchStorefrontConfig() {
+  const res = await fetchWithRetry(`${BACKEND_URL}/hooks/storefront-config`)
+  if (!res.ok) throw new Error("Не удалось открыть магазин.")
+  const data = await res.json()
+  if (!data?.publishable_key) throw new Error("Не удалось открыть магазин.")
+  return data
+}
+
 export async function loadShopConfig() {
   const cached = readCachedConfig()
   if (cached?.publishable_key) applyShopConfig(cached)
-  try {
-    const res = await fetch(`${BACKEND_URL}/hooks/storefront-config`)
-    if (!res.ok) {
-      if (cached?.publishable_key) return
-      throw new Error("Не удалось получить настройки витрины")
-    }
-    const data = await res.json()
-    if (!data.publishable_key && cached?.publishable_key) return
+  const refresh = fetchStorefrontConfig().then((data) => {
     applyShopConfig(data)
-    if (data.publishable_key) {
-      localStorage.setItem(
-        CONFIG_KEY,
-        JSON.stringify({
-          publishable_key: data.publishable_key,
-          region_id: data.region_id || "",
-        })
-      )
-    }
-  } catch (error) {
-    if (cached?.publishable_key) return
-    throw error
+    saveShopConfig(data)
+    return data
+  })
+  if (publishableKey) {
+    void refresh.catch(() => {})
+    return
   }
+  await refresh
 }
 
 export const PAGE_SIZE = 20
@@ -196,9 +211,11 @@ export async function listShopCatalog({
   if (inStock) params.set("in_stock", "1")
   params.set("limit", String(limit))
   params.set("offset", String(offset))
-  const res = await fetch(`${BACKEND_URL}/store/shop-catalog?${params}`, {
-    headers: storeHeaders(),
-  })
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/store/shop-catalog?${params}`,
+    { headers: storeHeaders() },
+    20000
+  )
   if (!res.ok) throw new Error("catalog")
   const data = await res.json()
   return {
@@ -226,18 +243,22 @@ export async function listShopCategories() {
 }
 
 export async function listShopGroups() {
-  const res = await fetch(`${BACKEND_URL}/store/shop-groups`, {
-    headers: storeHeaders(),
-  })
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/store/shop-groups`,
+    { headers: storeHeaders() },
+    20000
+  )
   if (!res.ok) throw new Error("groups")
   const data = await res.json()
   return data.groups || []
 }
 
 export async function loadShopHomeProducts() {
-  const res = await fetch(`${BACKEND_URL}/store/shop-home`, {
-    headers: storeHeaders(),
-  })
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/store/shop-home`,
+    { headers: storeHeaders() },
+    20000
+  )
   if (!res.ok) throw new Error("home catalog")
   const data = await res.json()
   return {

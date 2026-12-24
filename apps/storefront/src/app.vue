@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from "vue"
 import ConfirmDialog from "./components/ConfirmDialog.vue"
+import LoadError from "./components/LoadError.vue"
 import PageScrim from "./components/PageScrim.vue"
 import SiteHeader from "./components/SiteHeader.vue"
 import CartDrawer from "./components/CartDrawer.vue"
@@ -19,27 +20,50 @@ import {
 } from "./lib/legal.js"
 import { loadCatalogSales } from "./lib/sales.js"
 import { holdPage, pageBusy } from "./lib/page-busy.js"
+import { hasShopConfig, loadShopConfig } from "./lib/sdk.js"
 import { loadShopStatus, shopState } from "./lib/shop.js"
 
 const ready = ref(false)
+const bootError = ref("")
 const releaseBoot = holdPage()
+
+async function boot() {
+  bootError.value = ""
+  ready.value = false
+  const release = holdPage()
+  try {
+    await loadShopConfig()
+    if (!hasShopConfig()) {
+      throw new Error("config")
+    }
+    try {
+      await loadShopStatus()
+    } catch {
+      shopState.closed = false
+      shopState.ordersClosed = false
+    }
+    shopAnalyticsReady()
+    ready.value = true
+    await nextTick()
+    if (shopState.closed) return
+    startShopAnalytics()
+    hydrateCartLater()
+    loadLegalPages()
+    loadCatalogSales()
+  } catch {
+    bootError.value = "Не удалось открыть магазин."
+    ready.value = true
+  } finally {
+    release()
+  }
+}
 
 onMounted(async () => {
   try {
-    await loadShopStatus()
-  } catch {
-    shopState.closed = false
-    shopState.ordersClosed = false
+    await boot()
+  } finally {
+    releaseBoot()
   }
-  shopAnalyticsReady()
-  ready.value = true
-  await nextTick()
-  releaseBoot()
-  if (shopState.closed) return
-  startShopAnalytics()
-  hydrateCartLater()
-  loadLegalPages()
-  loadCatalogSales()
 })
 </script>
 
@@ -47,7 +71,12 @@ onMounted(async () => {
   <Teleport to="body">
     <PageScrim v-if="pageBusy" />
   </Teleport>
-  <div v-if="!ready" class="closed" />
+  <div v-if="!ready" class="closed boot">
+    <p>Загрузка</p>
+  </div>
+  <div v-else-if="bootError" class="closed boot">
+    <LoadError :message="bootError" @retry="boot" />
+  </div>
   <div v-else-if="shopState.closed" class="closed">
     <p>{{ shopState.message }}</p>
   </div>

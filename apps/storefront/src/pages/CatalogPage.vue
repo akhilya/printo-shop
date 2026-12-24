@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import { bindPageBusy } from "../lib/page-busy.js"
 import { useRoute } from "vue-router"
 import CatalogNav from "../components/CatalogNav.vue"
+import LoadError from "../components/LoadError.vue"
 import Pager from "../components/Pager.vue"
 import ProductCell from "../components/ProductCell.vue"
 import { sortInStockFirst } from "../lib/product-stock.js"
@@ -120,7 +121,7 @@ watch([q, cat, page], load, { immediate: true })
   <div>
     <CatalogNav :categories="categories" />
     <h1 class="page-title">Товары</h1>
-    <p v-if="!loading && error" class="err">{{ error }}</p>
+    <LoadError v-if="!loading && error" :message="error" @retry="load" />
     <p v-else-if="!loading && !products.length && q" class="empty">
       Ничего не нашли по запросу «{{ q }}»
     </p>

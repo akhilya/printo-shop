@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { bindPageBusy } from "../lib/page-busy.js"
 import { useRoute, useRouter } from "vue-router"
 import ImgWait from "../components/ImgWait.vue"
+import LoadError from "../components/LoadError.vue"
 import LuckyBanner from "../components/LuckyBanner.vue"
 import PhotoLightbox from "../components/PhotoLightbox.vue"
 import ProductPhoto from "../components/ProductPhoto.vue"
@@ -112,14 +113,15 @@ async function load() {
     if (!(await allowProduct(next))) return
     recordProductView(next.id)
     await Promise.all([loadRelated(next), loadReviews(next.id), loadBanners()])
-  } catch {
+  } catch (err) {
     product.value = null
-    error.value = "Товар не найден"
+    const missing = err?.message === "not found"
+    error.value = missing ? "Товар не найден" : "Не удалось загрузить товар."
     loading.value = false
     applyShopSeo({
       path: route.path,
-      title: "Товар не найден",
-      description: "Такого товара нет.",
+      title: missing ? "Товар не найден" : "Не удалось загрузить товар.",
+      description: missing ? "Такого товара нет." : "Не удалось загрузить товар.",
       robots: "noindex, follow",
     })
   }
@@ -500,7 +502,12 @@ watch(active, (index) => {
 </script>
 
 <template>
-  <p v-if="!loading && error" class="err">{{ error }}</p>
+  <LoadError
+    v-if="!loading && error && error !== 'Товар не найден'"
+    :message="error"
+    @retry="load"
+  />
+  <p v-else-if="!loading && error" class="err">{{ error }}</p>
   <article v-else-if="!loading && product && allowed">
     <div class="product" :class="{ 'is-oos': !inStock }">
       <div class="gallery">

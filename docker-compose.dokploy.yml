@@ -75,11 +75,17 @@ services:
       - dokploy-network
     labels:
       - traefik.enable=true
+      - traefik.docker.network=dokploy-network
       - traefik.http.routers.shop-backend.rule=Host(`${API_HOST}`)
       - traefik.http.routers.shop-backend.entrypoints=websecure
       - traefik.http.routers.shop-backend.tls.certResolver=letsencrypt
       - traefik.http.routers.shop-backend.priority=10
+      - traefik.http.routers.shop-backend.service=shop-backend
       - traefik.http.services.shop-backend.loadbalancer.server.port=9000
+      - traefik.http.routers.shop-backend-http.rule=Host(`${API_HOST}`)
+      - traefik.http.routers.shop-backend-http.entrypoints=web
+      - traefik.http.routers.shop-backend-http.middlewares=redirect-to-https@file
+      - traefik.http.routers.shop-backend-http.service=shop-backend
 
   static:
     image: nginx:1.27-alpine
@@ -94,6 +100,7 @@ services:
       - dokploy-network
     labels:
       - traefik.enable=true
+      - traefik.docker.network=dokploy-network
       - traefik.http.middlewares.shop-static-cache.headers.customresponseheaders.Cache-Control=public, max-age=31536000, immutable
       - traefik.http.routers.shop-backend-static.rule=Host(`${API_HOST}`) && PathPrefix(`/static`)
       - traefik.http.routers.shop-backend-static.entrypoints=websecure
@@ -123,19 +130,27 @@ services:
       - dokploy-network
     labels:
       - traefik.enable=true
+      - traefik.docker.network=dokploy-network
       - traefik.http.routers.shop-storefront.rule=Host(`${STORE_HOST}`)
       - traefik.http.routers.shop-storefront.entrypoints=websecure
       - traefik.http.routers.shop-storefront.tls.certResolver=letsencrypt
       - traefik.http.routers.shop-storefront.priority=10
+      - traefik.http.routers.shop-storefront.service=shop-storefront
       - traefik.http.services.shop-storefront.loadbalancer.server.port=80
+      - traefik.http.routers.shop-storefront-http.rule=Host(`${STORE_HOST}`)
+      - traefik.http.routers.shop-storefront-http.entrypoints=web
+      - traefik.http.routers.shop-storefront-http.middlewares=redirect-to-https@file
+      - traefik.http.routers.shop-storefront-http.service=shop-storefront
       - traefik.http.routers.shop-storefront-www.rule=Host(`www.${STORE_HOST}`)
       - traefik.http.routers.shop-storefront-www.entrypoints=websecure
       - traefik.http.routers.shop-storefront-www.tls.certResolver=letsencrypt
-      # Dokploy domain routers default to the rule length (~30) and were
-      # beating this redirect, so www kept serving the shop.
       - traefik.http.routers.shop-storefront-www.priority=10000
       - traefik.http.routers.shop-storefront-www.middlewares=shop-www-redirect
       - traefik.http.routers.shop-storefront-www.service=shop-storefront
+      - traefik.http.routers.shop-storefront-www-http.rule=Host(`www.${STORE_HOST}`)
+      - traefik.http.routers.shop-storefront-www-http.entrypoints=web
+      - traefik.http.routers.shop-storefront-www-http.middlewares=redirect-to-https@file
+      - traefik.http.routers.shop-storefront-www-http.service=shop-storefront
       - traefik.http.middlewares.shop-www-redirect.redirectregex.regex=^https://www.${STORE_HOST}(.*)
       - traefik.http.middlewares.shop-www-redirect.redirectregex.replacement=https://${STORE_HOST}$${1}
       - traefik.http.middlewares.shop-www-redirect.redirectregex.permanent=true

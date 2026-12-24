@@ -223,6 +223,28 @@ a.btn:hover .link-arrow,
   margin: 0;
 }
 
+.boot {
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  line-height: var(--lh-ui);
+}
+
+.load-error {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.load-error .btn {
+  width: auto;
+  min-width: 10rem;
+}
+
+.closed .load-error {
+  justify-items: center;
+}
+
 .header {
   position: sticky;
   top: 0;
