@@ -18,6 +18,7 @@ Notable changes to this project are recorded here.
 
 ### Fixed
 
+- Stopped sending buyers to the Ozon marketplace order list, which does not show partner-site deliveries; order pages and mail now explain how to track and pick up the shipment in the Ozon app.
 - Stopped the storefront from staying blank while shop config loads, and from showing an empty catalog when that request or the home catalog fails.
 - Bound each PrintO Traefik router to a single service and dropped the unused `api.printo.store` host so certificate requests stop retrying a missing domain.
 - Checked a selected Ozon pickup point directly before matching nearby points, preventing an incomplete point list from blocking Delivery API shipment creation or routing to a different address.

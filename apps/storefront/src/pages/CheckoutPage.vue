@@ -680,6 +680,7 @@ const empty = computed(() => {
         <label>Имя <input v-model="form.first_name" required autocomplete="given-name" :disabled="orderPlaced" /></label>
         <label>Фамилия <input v-model="form.last_name" required autocomplete="family-name" :disabled="orderPlaced" /></label>
         <label>Телефон <input v-model="form.phone" type="tel" required autocomplete="tel" :disabled="orderPlaced" /></label>
+        <p class="muted">Укажите телефон аккаунта Ozon. На него заказ появится в приложении.</p>
       </div>
       <div class="checkout-pvz">
         <PvzPicker

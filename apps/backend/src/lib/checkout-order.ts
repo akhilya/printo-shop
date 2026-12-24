@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { ozonTrackingUrl } from "./ozon-delivery"
+import { shopOzonTrackingUrl } from "./ozon-delivery"
 import { ensureMedusaShopNumber, ensureShopAccessToken } from "./shop-order-number"
 import { shopLineAmounts } from "./shop-order-view"
 
@@ -61,9 +61,9 @@ export function presentPaidStoreOrder(order: Record<string, unknown>) {
     ozon_posting_number: metadata.ozon_posting_number
       ? String(metadata.ozon_posting_number)
       : null,
-    ozon_tracking: metadata.ozon_tracking
-      ? String(metadata.ozon_tracking)
-      : ozonTrackingUrl(orderNumber),
+    ozon_tracking: shopOzonTrackingUrl(
+      metadata.ozon_tracking ? String(metadata.ozon_tracking) : null
+    ),
     ozon_create_error: metadata.ozon_create_error || null,
     ozon_point_name:
       metadata.ozon_point_name || address.address_2 || null,

@@ -7,7 +7,6 @@ import {
   ozonCredsFromRow,
   ozonOrderItemsForCreate,
   ozonPackErrorMessage,
-  ozonTrackingUrl,
   type OzonCreds,
 } from "./ozon-delivery"
 import {
@@ -405,9 +404,7 @@ async function packOzonForOrderInner(
     ozon_posting_number: number,
     ozon_order_number:
       posting.orderNumber || metadata.ozon_order_number || null,
-    ozon_tracking:
-      metadata.ozon_tracking ||
-      ozonTrackingUrl(posting.orderNumber || metadata.ozon_order_number),
+    ozon_tracking: metadata.ozon_tracking || null,
     ozon_posting_status: posting.status || "awaiting_deliver",
     ozon_packed_at: new Date().toISOString(),
     ozon_pack_error: null,

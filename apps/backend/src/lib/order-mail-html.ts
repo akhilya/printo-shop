@@ -1,3 +1,4 @@
+import { OZON_BUYER_TRACKING_HINT, shopOzonTrackingUrl } from "./ozon-delivery"
 import { orderMailCopy, type OrderMailEvent } from "./order-mail-copy"
 
 export type OrderMailItem = {
@@ -77,6 +78,10 @@ function lineTitle(item: OrderMailItem) {
 }
 
 export function orderMailText(payload: OrderMailPayload) {
+  payload = {
+    ...payload,
+    ozon_tracking: shopOzonTrackingUrl(payload.ozon_tracking),
+  }
   const copy = orderMailCopy(payload.event, payload.number, payload.return_kind)
   const currency = payload.currency_code || "rub"
   const lines = [
@@ -100,6 +105,9 @@ export function orderMailText(payload: OrderMailPayload) {
     payload.ozon_posting_number
       ? `Отправление: ${payload.ozon_posting_number}`
       : "",
+    payload.ozon_posting_number || payload.ozon_tracking
+      ? OZON_BUYER_TRACKING_HINT
+      : "",
     payload.ozon_tracking ? `Отследить: ${payload.ozon_tracking}` : "",
     payload.shipping != null
       ? `Доставка: ${formatShopMoney(payload.shipping, currency)}`
@@ -117,6 +125,10 @@ export function orderMailText(payload: OrderMailPayload) {
 }
 
 export function orderMailHtml(payload: OrderMailPayload) {
+  payload = {
+    ...payload,
+    ozon_tracking: shopOzonTrackingUrl(payload.ozon_tracking),
+  }
   const copy = orderMailCopy(payload.event, payload.number, payload.return_kind)
   const currency = payload.currency_code || "rub"
   const rows = payload.items
@@ -133,6 +145,9 @@ export function orderMailHtml(payload: OrderMailPayload) {
     .join(". ")
   const button = payload.url
     ? `<p style="margin:32px 0 0;text-align:right;"><a href="${escapeHtml(payload.url)}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:500;">Открыть заказ</a></p>`
+    : ""
+  const trackHint = payload.ozon_posting_number || payload.ozon_tracking
+    ? `<p style="margin:8px 0 0;font-size:14px;line-height:1.5;">${escapeHtml(OZON_BUYER_TRACKING_HINT)}</p>`
     : ""
   const track = payload.ozon_tracking
     ? `<p style="margin:8px 0 0;font-size:14px;"><a href="${escapeHtml(payload.ozon_tracking)}" style="color:#000;">Отследить на Ozon</a></p>`
@@ -157,6 +172,7 @@ export function orderMailHtml(payload: OrderMailPayload) {
     ${details}
     ${pvz ? `<p style="margin:24px 0 0;font-size:14px;"><strong>Пункт выдачи Ozon</strong><br />${escapeHtml(pvz)}</p>` : ""}
     ${payload.ozon_posting_number ? `<p style="margin:8px 0 0;font-size:14px;">Отправление: ${escapeHtml(payload.ozon_posting_number)}</p>` : ""}
+    ${trackHint}
     ${track}
     ${payload.shipping != null ? `<p style="margin:16px 0 0;font-size:14px;">Доставка: ${escapeHtml(formatShopMoney(payload.shipping, currency) || "")}</p>` : ""}
     ${payload.total != null ? `<p style="margin:4px 0 0;font-size:16px;font-weight:500;">Итого: ${escapeHtml(formatShopMoney(payload.total, currency) || "")}</p>` : ""}

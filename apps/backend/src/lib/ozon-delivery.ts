@@ -989,10 +989,20 @@ function parseBounds(input: {
   return normalizeOzonBounds({ south, west, north, east })
 }
 
-export function ozonTrackingUrl(orderNumber?: string | null) {
-  const id = String(orderNumber || "").trim()
-  if (!id) return null
-  return `https://www.ozon.ru/my/orderdetails/?order=${encodeURIComponent(id)}`
+export const OZON_BUYER_TRACKING_HINT =
+  "Отследить и забрать заказ можно в приложении Ozon. Войдите по телефону из заказа, откройте «Доставка», затем «Заказы» и «Получения». В пункте выдачи покажите штрихкод из приложения."
+
+export function ozonTrackingUrl(_orderOrPosting?: string | null) {
+  // Partner-site shipments are not marketplace orders. The old
+  // /my/orderdetails link asks the buyer to sign in and then shows an empty list.
+  return null
+}
+
+export function shopOzonTrackingUrl(stored?: string | null) {
+  const value = String(stored || "").trim()
+  if (!value) return null
+  if (/ozon\.ru\/my\/order(details|list)/i.test(value)) return null
+  return value
 }
 
 export function ozonQuoteErrorMessage(error: unknown, fromPlaceId = "") {
@@ -1394,7 +1404,7 @@ export function extractOzonCreateIds(raw: unknown) {
   return {
     orderNumber: orderNumber || null,
     postingNumber: posting || null,
-    trackingUrl: ozonTrackingUrl(orderNumber),
+    trackingUrl: ozonTrackingUrl(posting || orderNumber),
   }
 }
 
@@ -1454,7 +1464,7 @@ export async function completeOzonCreateIds(
       return {
         ...ids,
         postingNumber: listed[0],
-        trackingUrl: ids.trackingUrl || ozonTrackingUrl(ids.orderNumber),
+        trackingUrl: ids.trackingUrl || ozonTrackingUrl(listed[0] || ids.orderNumber),
       }
     }
   } catch {

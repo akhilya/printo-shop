@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
 import { shopLogoUrl, shopOrderUrl, shopReturnsUrl } from "./custom-order"
-import { ozonTrackingUrl } from "./ozon-delivery"
+import { shopOzonTrackingUrl } from "./ozon-delivery"
 import { loadShopOrder } from "./ozon-fulfill"
 import { buildOrderMail, type OrderMailPayload } from "./order-mail-html"
 import {
@@ -55,7 +55,6 @@ export function orderMailPayloadFromMedusa(
     paid: true,
     fulfillment,
   })
-  const ozonNumber = text(metadata.ozon_order_number) || null
   return {
     event,
     number,
@@ -87,8 +86,7 @@ export function orderMailPayloadFromMedusa(
       text(metadata.ozon_point_name) || text(address.address_2) || null,
     ozon_point_address:
       text(metadata.ozon_point_address) || text(address.address_1) || null,
-    ozon_tracking:
-      text(metadata.ozon_tracking) || ozonTrackingUrl(ozonNumber),
+    ozon_tracking: shopOzonTrackingUrl(text(metadata.ozon_tracking)),
     ozon_posting_number: text(metadata.ozon_posting_number) || null,
     return_kind: text(metadata.ozon_return_kind) || null,
     details:
@@ -141,7 +139,7 @@ export function orderMailPayloadFromCustom(
     currency_code: "rub",
     ozon_point_name: text(order.ozon_point_name) || null,
     ozon_point_address: text(order.ozon_point_address) || null,
-    ozon_tracking: text(order.ozon_tracking) || null,
+    ozon_tracking: shopOzonTrackingUrl(text(order.ozon_tracking)),
     ozon_posting_number: text(order.ozon_posting_number) || null,
     details: Number(order.gift_card_amount) > 0 && text(order.gift_card_code)
       ? `Подарочный сертификат на ${Number(order.gift_card_amount)} ₽\nКод сертификата: ${text(order.gift_card_code)}`

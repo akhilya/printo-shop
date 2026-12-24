@@ -1,5 +1,5 @@
 import { shopOrderUrl } from "./custom-order"
-import { ozonTrackingUrl } from "./ozon-delivery"
+import { shopOzonTrackingUrl } from "./ozon-delivery"
 import {
   orderIsCanceled,
   orderLooksPaid,
@@ -146,10 +146,9 @@ export function presentShopOrderFromMedusa(
     ozon_posting_number: metadata.ozon_posting_number
       ? String(metadata.ozon_posting_number)
       : null,
-    ozon_tracking:
-      metadata.ozon_tracking
-        ? String(metadata.ozon_tracking)
-        : ozonTrackingUrl(ozonNumber),
+    ozon_tracking: shopOzonTrackingUrl(
+      metadata.ozon_tracking ? String(metadata.ozon_tracking) : null
+    ),
     ozon_label_url: metadata.ozon_label_url
       ? String(metadata.ozon_label_url)
       : null,
@@ -191,6 +190,7 @@ export function publicShopOrder(order: {
   shipping?: unknown
   currency_code?: unknown
   ozon_tracking?: unknown
+  ozon_posting_number?: unknown
   ozon_point_name?: unknown
   items?: Array<{
     title?: unknown
@@ -214,10 +214,16 @@ export function publicShopOrder(order: {
     total: order.total,
     shipping: order.shipping ?? null,
     currency_code: order.currency_code,
-    can_track: Boolean(order.ozon_tracking),
+    can_track: Boolean(order.ozon_tracking || order.ozon_posting_number),
     gift_card_amount: order.gift_card_amount ?? null,
     gift_card_code: order.gift_card_code ?? null,
     ozon_point_name: order.ozon_point_name || null,
+    ozon_posting_number: order.ozon_posting_number
+      ? String(order.ozon_posting_number)
+      : null,
+    ozon_tracking: shopOzonTrackingUrl(
+      order.ozon_tracking ? String(order.ozon_tracking) : null
+    ),
     items: (order.items || []).map((item) => ({
       title: item.title,
       quantity: item.quantity,
@@ -285,7 +291,9 @@ export function presentShopOrderFromCustom(
     ozon_posting_number: order.ozon_posting_number
       ? String(order.ozon_posting_number)
       : null,
-    ozon_tracking: order.ozon_tracking ? String(order.ozon_tracking) : null,
+    ozon_tracking: shopOzonTrackingUrl(
+      order.ozon_tracking ? String(order.ozon_tracking) : null
+    ),
     ozon_point_name: order.ozon_point_name
       ? String(order.ozon_point_name)
       : null,

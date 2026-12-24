@@ -309,10 +309,13 @@ watch([numberParam, access], async () => {
         class="checkout-done-block"
       >
         <p v-if="order.ozon_point_name">{{ order.ozon_point_name }}</p>
-        <p v-if="order.can_track">
-          <a href="https://www.ozon.ru/my/orderlist" target="_blank" rel="noreferrer">
-            Отследить на Ozon
-          </a>
+        <p v-if="order.ozon_posting_number">
+          Отправление: {{ order.ozon_posting_number }}
+        </p>
+        <p v-if="order.can_track || order.ozon_posting_number">
+          Отследить и забрать заказ можно в приложении Ozon. Войдите по телефону
+          из заказа, откройте «Доставка», затем «Заказы» и «Получения». В пункте
+          выдачи покажите штрихкод из приложения.
         </p>
         <p v-else-if="justPaid" class="muted">Отправление появится через минуту.</p>
       </section>
