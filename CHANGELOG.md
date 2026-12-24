@@ -18,6 +18,8 @@ Notable changes to this project are recorded here.
 
 ### Fixed
 
+- Stopped the storefront from staying blank while shop config loads, and from showing an empty catalog when that request or the home catalog fails.
+- Bound each PrintO Traefik router to a single service and dropped the unused `api.printo.store` host so certificate requests stop retrying a missing domain.
 - Checked a selected Ozon pickup point directly before matching nearby points, preventing an incomplete point list from blocking Delivery API shipment creation or routing to a different address.
 - Requested the dedicated `delivery-api.shipment-method` permission when searching Ozon delivery methods.
 - Limited Ozon Delivery API pickup-point detail requests to 100 IDs per batch.

@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import { bindPageBusy } from "../lib/page-busy.js"
 import { useRoute } from "vue-router"
 import CatalogNav from "../components/CatalogNav.vue"
+import LoadError from "../components/LoadError.vue"
 import Pager from "../components/Pager.vue"
 import ProductCell from "../components/ProductCell.vue"
 import { sortInStockFirst } from "../lib/product-stock.js"
@@ -60,13 +61,17 @@ async function load() {
       }),
       listShopCategories(),
     ])
+    if (!group.title) throw new Error("not found")
     title.value = group.title
     products.value = sortInStockFirst(productRes.products || [])
     count.value = productRes.count || 0
     categories.value = nextCategories
     window.scrollTo(0, 0)
-  } catch {
-    error.value = "Коллекция не найдена"
+  } catch (err) {
+    error.value =
+      err?.message === "not found"
+        ? "Коллекция не найдена"
+        : "Не удалось загрузить коллекцию."
     products.value = []
     count.value = 0
   } finally {
@@ -112,7 +117,12 @@ watch(() => [route.params.id, page.value], load, { immediate: true })
   <div>
     <CatalogNav :categories="categories" />
     <h1 v-if="title" class="page-title">{{ title }}</h1>
-    <p v-if="!loading && error" class="err">{{ error }}</p>
+    <LoadError
+      v-if="!loading && error && error !== 'Коллекция не найдена'"
+      :message="error"
+      @retry="load"
+    />
+    <p v-else-if="!loading && error" class="err">{{ error }}</p>
     <p v-else-if="!loading && !products.length" class="empty">Товаров нет</p>
     <template v-else-if="!loading">
       <div class="grid">
