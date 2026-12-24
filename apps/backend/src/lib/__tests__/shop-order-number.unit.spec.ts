@@ -216,13 +216,13 @@ describe("customerOrderStatus", () => {
       number: "4347820595",
       can_track: true,
       ozon_point_name: "ПВЗ Тверская",
+      ozon_posting_number: "123-456-7",
+      ozon_tracking: null,
     })
     expect(publicOrder).not.toHaveProperty("email")
     expect(publicOrder).not.toHaveProperty("access_token")
     expect(publicOrder).not.toHaveProperty("url")
     expect(publicOrder).not.toHaveProperty("ozon_order_number")
-    expect(publicOrder).not.toHaveProperty("ozon_posting_number")
-    expect(publicOrder).not.toHaveProperty("ozon_tracking")
     expect(publicOrder).not.toHaveProperty("ozon_label_url")
     expect(publicOrder).not.toHaveProperty("ozon_point_address")
     expect(publicOrder).not.toHaveProperty("city")

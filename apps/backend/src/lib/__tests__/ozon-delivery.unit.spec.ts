@@ -16,6 +16,7 @@ import {
   ozonCredsFromRow,
   ozonSellerReady,
   ozonTrackingUrl,
+  shopOzonTrackingUrl,
   parseOzonClusters,
   parseOzonMapPointIds,
   parseOzonPoints,
@@ -1478,7 +1479,7 @@ describe("extractOzonCreateIds", () => {
     ).toEqual({
       orderNumber: "123-456",
       postingNumber: "123-456-1",
-      trackingUrl: "https://www.ozon.ru/my/orderdetails/?order=123-456",
+      trackingUrl: null,
     })
   })
 
@@ -1517,8 +1518,16 @@ describe("parseOzonPostingNumbers", () => {
 })
 
 describe("ozonTrackingUrl", () => {
-  it("returns null without a number", () => {
+  it("does not send buyers to the marketplace order page", () => {
     expect(ozonTrackingUrl("")).toBeNull()
+    expect(ozonTrackingUrl("123-456")).toBeNull()
+  })
+
+  it("drops stored marketplace tracking links", () => {
+    expect(
+      shopOzonTrackingUrl("https://www.ozon.ru/my/orderdetails/?order=123-456")
+    ).toBeNull()
+    expect(shopOzonTrackingUrl("https://www.ozon.ru/my/orderlist")).toBeNull()
   })
 })
 
