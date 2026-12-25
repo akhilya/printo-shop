@@ -209,7 +209,7 @@ async function createOzonForCustomOrder(
       pointId,
       description: title.slice(0, 500),
       declaredValue: Math.max(
-        0,
+        Number(order.quote_items_amount) || 0,
         amount - (Number(order.quote_shipping_amount) || 0)
       ),
     })

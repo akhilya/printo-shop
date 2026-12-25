@@ -28,7 +28,10 @@ import {
   shopEventJsonDetail,
 } from "../lib/shop-event"
 import { getShopSetting } from "../lib/shop-setting"
-import { shopOrderShipping } from "../lib/shop-order-view"
+import {
+  shopOrderDeclaredValue,
+  shopOrderShipping,
+} from "../lib/shop-order-view"
 import {
   canManuallyRetryOzonOrderCreation,
   isOzonCreateRetryDue,
@@ -301,7 +304,6 @@ async function createOzonOrderForMedusaOrderInner(
         .map((item) => `${String(item.title || "Товар")} × ${Number(item.quantity || 1)}`)
         .join(", ")
         .slice(0, 500)
-      const shippingTotal = shopOrderShipping(order) ?? 0
       const created = await createOzonDeliveryApiOrder({
         config: deliveryConfig,
         idempotencyKey,
@@ -314,7 +316,7 @@ async function createOzonOrderForMedusaOrderInner(
         buyer: { name, phone: `+${phone}` },
         pointId: deliveryPoint.id,
         description: description || "Заказ миниатюр",
-        declaredValue: Math.max(0, money(order.total) - shippingTotal),
+        declaredValue: shopOrderDeclaredValue(order),
       })
       const ids = extractOzonCreateIds(created)
       const next = {

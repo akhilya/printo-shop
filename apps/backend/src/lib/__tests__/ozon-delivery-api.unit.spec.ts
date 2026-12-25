@@ -228,6 +228,7 @@ describe("Ozon Delivery API requests", () => {
           posting_external_id: "shop-order-42-1",
           shipment_method_id: 42,
           cutoff_at: "2026-10-30T15:00:00Z",
+          declared_value: { amount: "1500.00", currency_code: "RUB" },
           dimensions: {
             weight_g: 1200,
             length_mm: 200,
@@ -237,6 +238,21 @@ describe("Ozon Delivery API requests", () => {
         },
       ],
     })
+  })
+
+  it("refuses a zero declared value before calling Ozon checkout", async () => {
+    const fetchMock = jest.fn()
+    global.fetch = fetchMock as typeof fetch
+
+    await expect(
+      quoteOzonDeliveryApi({
+        config,
+        pointId: "77",
+        phone: "+79991234567",
+        declaredValue: 0,
+      })
+    ).rejects.toThrow(/объявленная стоимость/i)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it("repeats a redirected POST with its original body and testcookie", async () => {
