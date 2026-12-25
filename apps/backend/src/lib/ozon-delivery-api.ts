@@ -553,7 +553,17 @@ function postingDimensions(config: OzonDeliveryApiConfig) {
 }
 
 function declaredValue(amount: number) {
-  return { amount: Math.max(0, Number(amount) || 0).toFixed(2), currency_code: "RUB" }
+  const value = Number(amount)
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "Объявленная стоимость отправления должна быть больше нуля"
+    )
+  }
+  return {
+    amount: Math.min(value, 500_000).toFixed(2),
+    currency_code: "RUB",
+  }
 }
 
 function requirePointId(value: unknown) {
@@ -920,6 +930,7 @@ async function checkoutOzonDeliveryApi(input: {
       "Проверьте телефон получателя"
     )
   }
+  const postingDeclaredValue = declaredValue(input.declaredValue)
   await getOzonDeliveryApiPoint(input.config, input.pointId)
   const response = await deliveryPostJson(
     input.config,
@@ -931,7 +942,7 @@ async function checkoutOzonDeliveryApi(input: {
           request_id: 1,
           shipment_method_id: input.config.shipmentMethodId,
           cutoff_at: cutoffAt(),
-          declared_value: declaredValue(input.declaredValue),
+          declared_value: postingDeclaredValue,
           dimensions: postingDimensions(input.config),
         },
       ],

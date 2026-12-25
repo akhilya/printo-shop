@@ -98,6 +98,29 @@ export function shopOrderShipping(order: Record<string, unknown>) {
   )
 }
 
+const OZON_DECLARED_VALUE_MAX = 500_000
+
+export function shopOrderDeclaredValue(order: Record<string, unknown>) {
+  const items = Array.isArray(order.items) ? order.items : []
+  let goods = 0
+  for (const raw of items) {
+    const item = (raw || {}) as Record<string, unknown>
+    const quantity = Math.max(1, Number(item.quantity) || 1)
+    const unit = money(item.unit_price)
+    const catalog = unit != null && unit > 0 ? unit * quantity : 0
+    const subtotal = money(item.subtotal) ?? 0
+    const total = money(item.total) ?? 0
+    goods += Math.max(catalog, subtotal, total, 0)
+  }
+  if (goods <= 0) {
+    const paid = money(order.total) ?? 0
+    const shipping = shopOrderShipping(order) ?? 0
+    goods = Math.max(0, paid - shipping)
+  }
+  if (goods <= 0) return 0
+  return Math.min(goods, OZON_DECLARED_VALUE_MAX)
+}
+
 export function shopOrderCanMessage(statusCode: unknown) {
   const code = String(statusCode || "")
   return code === "delivered" || code === "returned"
